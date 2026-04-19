@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lobby — Arena</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(120, 100, 255, 0.18);
+      --accent: #7c5fff;
+      --accent2: #4fffb8;
+      --text: #f0eeff;
+      --muted: #8884aa;
+      --danger: #ff4f6a;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 95, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 95, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridMove 10s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes gridMove {
+      0% {
+        transform: translateY(0);
+      }
+
+      100% {
+        transform: translateY(40px);
+      }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(10, 10, 15, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--text), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .player-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 8px 16px 8px 10px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: white;
+    }
+
+    .player-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .player-elo {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--accent2);
+    }
+
+    .header-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .header-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .header-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .header-btn.logout:hover {
+      color: var(--danger);
+      border-color: rgba(255, 79, 106, 0.3);
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+    }
+
+    .count-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      background: rgba(124, 95, 255, 0.12);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 50px;
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent2);
+      animation: pulse 1.5s ease-in-out infinite;
+      margin-right: 6px;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .player-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(124, 95, 255, 0.07), transparent 60%);
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+
+    .player-card:hover {
+      border-color: rgba(124, 95, 255, 0.45);
+      transform: translateY(-3px);
+    }
+
+    .player-card:hover::before {
+      opacity: 1;
+    }
+
+    .player-card.self {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    .player-card.self:hover {
+      transform: none;
+    }
+
+    .pc-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: white;
+      position: relative;
+    }
+
+    .online-ring {
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 2px solid var(--accent2);
+      animation: ringPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes ringPulse {
+
+      0%,
+      100% {
+        opacity: 0.6;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: 0.2;
+        transform: scale(1.05);
+      }
+    }
+
+    .pc-name {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .pc-elo {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--accent2);
+      margin-bottom: 12px;
+    }
+
+    .challenge-btn {
+      background: rgba(124, 95, 255, 0.1);
+      border: 1px solid rgba(124, 95, 255, 0.3);
+      color: var(--accent);
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.2s;
+    }
+
+    .challenge-btn:hover {
+      background: rgba(124, 95, 255, 0.2);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    /* Challenge modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+      animation: modalIn 0.2s ease;
+    }
+
+    @keyframes modalIn {
+      from {
+        transform: scale(0.95) translateY(10px);
+        opacity: 0;
+      }
+
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+
+    .modal-icon {
+      font-size: 40px;
+      margin-bottom: 16px;
+    }
+
+    .modal h3 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-accept {
+      flex: 1;
+      padding: 13px;
+      background: var(--accent2);
+      color: #0a0a0f;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-accept:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-decline {
+      flex: 1;
+      padding: 13px;
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(255, 79, 106, 0.3);
+      border-radius: 10px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-decline:hover {
+      background: rgba(255, 79, 106, 0.08);
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 300;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 14px;
+      max-width: 300px;
+      animation: toastIn 0.3s ease;
+    }
+
+    .toast.error {
+      border-color: rgba(255, 79, 106, 0.4);
+      color: var(--danger);
+    }
+
+    @keyframes toastIn {
+      from {
+        transform: translateX(20px);
+        opacity: 0;
+      }
+
+      to {
+        transform: none;
+        opacity: 1;
+      }
+    }
+
+    .leaderboard-list {
+      margin-bottom: 24px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .leaderboard-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .leaderboard-item:last-child {
+      border-bottom: none;
+    }
+
+    .lb-rank {
+      font-weight: 700;
+      color: var(--accent);
+      width: 30px;
+    }
+
+    .lb-name {
+      flex: 1;
+      font-weight: 600;
+    }
+
+    .lb-elo {
+      font-family: 'DM Mono', monospace;
+      color: var(--accent2);
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">⬡ Arena</div>
+    <div class="header-right">
+      <div class="player-badge">
+        <div class="avatar" id="myAvatar">?</div>
+        <div>
+          <div class="player-name" id="myName">Loading…</div>
+          <div class="player-elo" id="myElo">ELO —</div>
+        </div>
+      <div class="header-buttons">
+        <a class="header-btn" href="/leaderboard.html">Leaderboard</a>
+        <button class="header-btn logout" onclick="logout()">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-header">
+      <h2><span class="live-dot"></span>Online Players</h2>
+      <span class="count-badge" id="countBadge">0 online</span>
+    </div>
+    <div class="players-grid" id="playersGrid">
+      <div class="empty-state">Connecting to server…</div>
+    </div>
+  </main>
+
+  <!-- Incoming challenge modal -->
+  <div class="modal-backdrop" id="challengeModal">
+    <div class="modal">
+      <div class="modal-icon">⚔️</div>
+      <h3>Challenge incoming!</h3>
+      <p id="challengeText">wants to play Tic-Tac-Toe against you.</p>
+      <div class="modal-actions">
+        <button class="btn-accept" onclick="respondChallenge(true)">Accept</button>
+        <button class="btn-decline" onclick="respondChallenge(false)">Decline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaderboard modal -->
+  <div class="modal-backdrop" id="leaderboardModal">
+    <div class="modal" style="max-width: 450px;">
+      <div class="modal-icon">🏆</div>
+      <h3>Global Leaderboard</h3>
+      <div class="leaderboard-list" id="leaderboardList">
+        <!-- populated dynamically -->
+      </div>
+      <div class="modal-actions">
+        <button class="btn-decline" style="flex: none; width: 100%; border-color: var(--border); color: var(--text);" onclick="closeLeaderboard()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    // ── State ────────────────────────────────────────────────────────
+    let myUid = null;
+    let myName = null;
+    let onlinePlayers = {};
+    let pendingChallengeFrom = null;
+
+    // ── WebSocket connection ─────────────────────────────────────────
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const socketUrl = protocol + '//' + window.location.host + '/ws/lobby';
+    let socket = null;
+
+    function connectWebSocket() {
+      socket = new WebSocket(socketUrl);
+
+      socket.onopen = () => {
+        console.log('WebSocket connected');
+      };
+
+      socket.onmessage = (event) => {
+        let message;
+        try {
+          message = JSON.parse(event.data);
+        } catch (e) {
+          console.error("Invalid message received:", event.data);
+          return;
+        }
+
+        switch (message.type) {
+          case 'lobby_update':
+            onlinePlayers = {};
+            message.payload.forEach(p => {
+              onlinePlayers[p.uid] = p;
+              if (p.uid === myUid) {
+                document.getElementById('myElo').textContent = 'ELO ' + (p.elo_rating || 1200);
+              }
+            });
+            renderPlayers();
+            break;
+          case 'session_info':
+            const info = message.payload;
+            myUid = info.uid;
+            myName = info.name;
+            document.getElementById('myName').textContent = info.name;
+            document.getElementById('myElo').textContent = 'ELO ' + (info.elo_rating || 1200);
+            document.getElementById('myAvatar').textContent = info.name.charAt(0).toUpperCase();
+            renderPlayers();
+            break;
+          case 'challenge_received':
+            const data = message.payload;
+            pendingChallengeFrom = data.from_uid;
+            document.getElementById('challengeText').textContent =
+              (data.from_name || 'Someone') + ' wants to play Tic-Tac-Toe against you!';
+            document.getElementById('challengeModal').classList.add('open');
+            break;
+          case 'challenge_declined':
+            showToast('Your challenge was declined.', 'error');
+            break;
+          case 'match_start':
+            window.location.href = '/game.html?room=' + message.payload.room_id;
+            break;
+          default:
+            console.warn("Unknown message type:", message.type);
+        }
+      };
+
+      socket.onclose = () => {
+        console.log("WebSocket disconnected, retrying...");
+        setTimeout(connectWebSocket, 3000);
+      };
+    }
+
+    connectWebSocket();
+
+    // ── Render ───────────────────────────────────────────────────────
+    function renderPlayers() {
+      const grid = document.getElementById('playersGrid');
+      const players = Object.values(onlinePlayers);
+      document.getElementById('countBadge').textContent = players.length + ' online';
+
+      if (players.length === 0) {
+        grid.innerHTML = '<div class="empty-state">No players online yet. Hang tight!</div>';
+        return;
+      }
+
+      grid.innerHTML = players.map(p => {
+        const isSelf = p.uid === myUid;
+        const initial = (p.name || '?').charAt(0).toUpperCase();
+        let actionHtml = '';
+
+        if (isSelf) {
+          actionHtml = '<div style="font-size:12px;color:var(--muted)">That\'s you!</div>';
+        } else if (p.status === 'in_game') {
+          actionHtml = '<button class="challenge-btn" disabled style="opacity:0.5; cursor:not-allowed">In Game</button>';
+        } else {
+          actionHtml = `<button class="challenge-btn" onclick="sendChallenge('${p.uid}', '${escHtml(p.name)}')">⚔ Challenge</button>`;
+        }
+
+        return `
+        <div class="player-card${isSelf ? ' self' : ''}" id="pc-${p.uid}">
+          <div class="pc-avatar">
+            ${initial}
+            <div class="online-ring" style="background: ${p.status === 'in_game' ? '#ff9800' : '#4caf50'}; box-shadow: 0 0 8px ${p.status === 'in_game' ? '#ff9800' : '#4caf50'}"></div>
+          </div>
+          <div class="pc-name">${escHtml(p.name)}</div>
+          <div class="pc-elo">ELO ${p.elo_rating || 1200}</div>
+          ${actionHtml}
+        </div>
+      `;
+      }).join('');
+    }
+
+    // ── Actions ──────────────────────────────────────────────────────
+    function sendChallenge(targetUid, targetName) {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: 'send_challenge', payload: { to_uid: targetUid } }));
+        showToast('Challenge sent to ' + targetName + '!');
+      } else {
+        showToast('Not connected to server', 'error');
+      }
+    }
+
+    function respondChallenge(accepted) {
+      document.getElementById('challengeModal').classList.remove('open');
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: 'respond_challenge', payload: { from_uid: pendingChallengeFrom, accepted } }));
+      }
+      pendingChallengeFrom = null;
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/login.html';
+    }
+
+    async function openLeaderboard() {
+      const list = document.getElementById('leaderboardList');
+      list.innerHTML = '<p style="text-align: center; color: var(--muted);">Loading...</p>';
+      document.getElementById('leaderboardModal').classList.add('open');
+      
+      try {
+        const res = await fetch('/api/leaderboard');
+        const data = await res.json();
+        if (data.success) {
+          list.innerHTML = '';
+          data.leaderboard.forEach((p, idx) => {
+            const div = document.createElement('div');
+            div.className = 'leaderboard-item';
+            const isMe = p.uid === myUid ? ' <span style="color:var(--accent2); font-size:12px;">(You)</span>' : '';
+            div.innerHTML = `
+              <div class="lb-rank">#${idx + 1}</div>
+              <div class="lb-name">${escHtml(p.name)}${isMe}</div>
+              <div class="lb-elo">${p.elo_rating}</div>
+            `;
+            list.appendChild(div);
+          });
+        }
+      } catch (e) {
+        list.innerHTML = '<p style="text-align: center; color: var(--danger);">Failed to load.</p>';
+      }
+    }
+
+    function closeLeaderboard() {
+      document.getElementById('leaderboardModal').classList.remove('open');
+    }
+
+    // ── Utils ────────────────────────────────────────────────────────
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type) {
+      const t = document.createElement('div');
+      t.className = 'toast' + (type ? ' ' + type : '');
+      t.textContent = msg;
+      document.getElementById('toastContainer').appendChild(t);
+      setTimeout(() => t.remove(), 4000);
+    }
+
+    // Check for URL messages
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const msgParam = urlParams.get('msg');
+      if (msgParam === 'opponent_left') {
+        showToast('Opponent left the game room.', 'error');
+        window.history.replaceState({}, document.title, '/lobby.html');
+      } else if (msgParam === 'opponent_disconnected') {
+        const newElo = urlParams.get('newElo');
+        const diff = urlParams.get('diff');
+        let text = 'Opponent disconnected mid-game. You win by default!';
+        if (newElo && diff !== null) {
+          const sign = parseInt(diff) >= 0 ? '+' : '';
+          text += ` ELO: ${newElo} (${sign}${diff})`;
+        }
+        showToast(text, 'success');
+        window.history.replaceState({}, document.title, '/lobby.html');
+      }
+    });
+  </script>
+</body>
+
+</html>

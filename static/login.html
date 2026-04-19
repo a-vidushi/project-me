@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — Arena</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(120, 100, 255, 0.18);
+      --accent: #7c5fff;
+      --accent2: #4fffb8;
+      --text: #f0eeff;
+      --muted: #8884aa;
+      --danger: #ff4f6a;
+      --success: #4fffb8;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,95,255,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,95,255,0.05) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridMove 8s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes gridMove {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(40px); }
+    }
+
+    .container {
+      display: flex;
+      gap: 48px;
+      align-items: center;
+      padding: 2rem;
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+      width: 100%;
+    }
+
+    .left-panel {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .brand {
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.05;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, var(--text) 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 32px;
+      font-weight: 400;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      opacity: 0.5;
+      transition: opacity 0.3s;
+    }
+
+    .step.active .step-dot { opacity: 1; background: var(--accent2); }
+    .step.active { color: var(--text); }
+    .step.done .step-dot { opacity: 1; background: var(--accent2); }
+    .step.done { color: var(--muted); text-decoration: line-through; }
+
+    .right-panel {
+      width: 340px;
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 60% 0%, rgba(124,95,255,0.08), transparent 55%);
+      pointer-events: none;
+    }
+
+    .webcam-wrapper {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface2);
+      aspect-ratio: 4/3;
+      margin-bottom: 20px;
+    }
+
+    #webcam {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: block;
+    }
+
+    #canvas { display: none; }
+
+    .cam-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--surface2);
+    }
+
+    .cam-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(124,95,255,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+    }
+
+    .cam-icon svg { width: 22px; height: 22px; stroke: var(--accent); fill: none; }
+
+    .cam-hint {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Face guide corners */
+    .face-guide {
+      position: absolute;
+      inset: 15%;
+      pointer-events: none;
+    }
+
+    .face-guide::before,
+    .face-guide::after,
+    .face-guide span::before,
+    .face-guide span::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-color: var(--accent2);
+      border-style: solid;
+      opacity: 0.7;
+    }
+
+    .face-guide::before { top: 0; left: 0; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+    .face-guide::after  { top: 0; right: 0; border-width: 2px 2px 0 0; border-radius: 0 3px 0 0; }
+    .face-guide span::before { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; }
+    .face-guide span::after  { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
+
+    /* Scanning animation */
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent2), transparent);
+      animation: scan 2s ease-in-out infinite;
+      opacity: 0;
+    }
+
+    @keyframes scan {
+      0%   { top: 15%; opacity: 0; }
+      10%  { opacity: 0.8; }
+      90%  { opacity: 0.8; }
+      100% { top: 85%; opacity: 0; }
+    }
+
+    .scan-line.active { animation-play-state: running; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background 0.3s;
+    }
+
+    .status-dot.live { background: var(--accent2); animation: pulse 1.5s ease-in-out infinite; }
+    .status-dot.error { background: var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .status-text { color: var(--muted); }
+    .status-text.live { color: var(--accent2); }
+    .status-text.error { color: var(--danger); }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      font-family: 'Syne', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #9070ff;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .btn-secondary:hover { color: var(--text); border-color: rgba(120,100,255,0.4); }
+
+    .message-box {
+      display: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-top: 14px;
+      line-height: 1.5;
+    }
+
+    .message-box.error { display: block; background: rgba(255,79,106,0.1); border: 1px solid rgba(255,79,106,0.3); color: var(--danger); }
+    .message-box.success { display: block; background: rgba(79,255,184,0.08); border: 1px solid rgba(79,255,184,0.3); color: var(--accent2); }
+    .message-box.loading { display: block; background: rgba(124,95,255,0.08); border: 1px solid var(--border); color: var(--muted); }
+
+    .spinner {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(120,100,255,0.3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 700px) {
+      .container { flex-direction: column; }
+      .right-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="left-panel">
+    <div class="brand">// Arena System</div>
+    <h1>Verify your<br>identity</h1>
+    <p class="subtitle">No passwords here. Your face is your key. Position yourself in frame and we'll take care of the rest.</p>
+
+    <div class="steps">
+      <div class="step active" id="step1">
+        <div class="step-dot"></div>
+        Allow camera access
+      </div>
+      <div class="step" id="step2">
+        <div class="step-dot"></div>
+        Centre your face in the frame
+      </div>
+      <div class="step" id="step3">
+        <div class="step-dot"></div>
+        Click "Verify Me"
+      </div>
+      <div class="step" id="step4">
+        <div class="step-dot"></div>
+        Redirecting to lobby…
+      </div>
+    </div>
+  </div>
+
+  <div class="right-panel">
+    <div class="card">
+      <div class="webcam-wrapper">
+        <div class="cam-overlay" id="camOverlay">
+          <div class="cam-icon">
+            <svg viewBox="0 0 24 24" stroke-width="1.5"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg>
+          </div>
+          <p class="cam-hint">Camera is off<br><span style="font-size:11px;opacity:0.6;">Click "Enable Camera" below</span></p>
+        </div>
+        <video id="webcam" autoplay muted playsinline></video>
+        <canvas id="canvas"></canvas>
+        <div class="face-guide"><span></span></div>
+        <div class="scan-line" id="scanLine"></div>
+      </div>
+
+      <div class="status-bar">
+        <div class="status-dot" id="statusDot"></div>
+        <span class="status-text" id="statusText">Camera inactive</span>
+      </div>
+
+      <button class="btn btn-primary" id="mainBtn" onclick="handleMain()">Enable Camera</button>
+      <button class="btn btn-secondary" id="retryBtn" onclick="retryCamera()" style="display:none;">Try different angle</button>
+
+      <div class="message-box" id="msgBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const video = document.getElementById('webcam');
+  const canvas = document.getElementById('canvas');
+  const overlay = document.getElementById('camOverlay');
+  const mainBtn = document.getElementById('mainBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const msgBox = document.getElementById('msgBox');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const scanLine = document.getElementById('scanLine');
+
+  let stream = null;
+  let cameraReady = false;
+
+  function setStep(n) {
+    for (let i = 1; i <= 4; i++) {
+      const el = document.getElementById('step' + i);
+      el.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+    }
+  }
+
+  function setStatus(state, text) {
+    statusDot.className = 'status-dot' + (state ? ' ' + state : '');
+    statusText.className = 'status-text' + (state ? ' ' + state : '');
+    statusText.textContent = text;
+  }
+
+  function showMsg(type, html) {
+    msgBox.className = 'message-box ' + type;
+    msgBox.innerHTML = html;
+  }
+
+  function hideMsg() { msgBox.className = 'message-box'; }
+
+  async function handleMain() {
+    if (!cameraReady) {
+      await startCamera();
+    } else {
+      await captureAndVerify();
+    }
+  }
+
+  async function startCamera() {
+    try {
+      mainBtn.disabled = true;
+      mainBtn.textContent = 'Requesting access…';
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+      video.srcObject = stream;
+      await video.play();
+      overlay.style.display = 'none';
+      cameraReady = true;
+      mainBtn.disabled = false;
+      mainBtn.textContent = 'Verify Me →';
+      setStatus('live', 'Camera live');
+      setStep(2);
+      scanLine.classList.add('active');
+    } catch (err) {
+      mainBtn.disabled = false;
+      mainBtn.textContent = 'Enable Camera';
+      setStatus('error', 'Access denied');
+      showMsg('error', '<strong>Camera blocked.</strong> Please allow camera access in your browser settings, then reload.');
+      setStep(1);
+    }
+  }
+
+  async function captureAndVerify() {
+    mainBtn.disabled = true;
+    mainBtn.textContent = 'Scanning…';
+    setStep(3);
+    showMsg('loading', '<span class="spinner"></span> Capturing frame and verifying…');
+
+    // Capture frame from webcam
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const imageData = canvas.toDataURL('image/jpeg', 0.85);
+    // Remove the "data:image/jpeg;base64," prefix to send raw base64
+    const base64Image = imageData.split(',')[1];
+
+    try {
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64Image })
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setStep(4);
+        showMsg('success', '✓ Identity confirmed. Welcome, <strong>' + (data.name || 'Player') + '</strong>! Redirecting…');
+        setStatus('live', 'Verified');
+        scanLine.classList.remove('active');
+        setTimeout(() => { window.location.href = '/lobby.html'; }, 1800);
+      } else {
+        throw new Error(data.message || 'Face not recognised');
+      }
+    } catch (err) {
+      mainBtn.disabled = false;
+      mainBtn.textContent = 'Try Again';
+      retryBtn.style.display = 'block';
+      setStatus('error', 'Verification failed');
+      showMsg('error', '<strong>No match found.</strong> ' + (err.message || 'Please centre your face and try again.'));
+      setStep(2);
+    }
+  }
+
+  function retryCamera() {
+    hideMsg();
+    retryBtn.style.display = 'none';
+    mainBtn.textContent = 'Verify Me →';
+    mainBtn.disabled = false;
+    setStatus('live', 'Camera live');
+    setStep(2);
+  }
+</script>
+</body>
+</html>

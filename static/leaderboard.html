@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — Arena</title>
+  <meta name="description" content="Global Elo leaderboard for the Arena multiplayer Tic-Tac-Toe platform." />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --surface2: #1a1a26;
+      --border: rgba(120, 100, 255, 0.18);
+      --accent: #7c5fff;
+      --accent2: #4fffb8;
+      --text: #f0eeff;
+      --muted: #8884aa;
+      --danger: #ff4f6a;
+      --gold: #ffd700;
+      --silver: #c0c0c0;
+      --bronze: #cd7f32;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 95, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 95, 255, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridMove 10s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes gridMove {
+      0% {
+        transform: translateY(0);
+      }
+
+      100% {
+        transform: translateY(40px);
+      }
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      background: rgba(10, 10, 15, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--text), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+    }
+
+    .header-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .page-title {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .page-title h1 {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--text) 30%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .page-subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+    }
+
+    .leaderboard-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .lb-header {
+      display: flex;
+      align-items: center;
+      padding: 14px 20px;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .lb-header-rank {
+      width: 55px;
+    }
+
+    .lb-header-name {
+      flex: 1;
+    }
+
+    .lb-header-status {
+      width: 80px;
+      text-align: center;
+    }
+
+    .lb-header-elo {
+      width: 90px;
+      text-align: right;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(120, 100, 255, 0.08);
+      transition: background 0.15s;
+    }
+
+    .lb-row:last-child {
+      border-bottom: none;
+    }
+
+    .lb-row:hover {
+      background: rgba(124, 95, 255, 0.04);
+    }
+
+    .lb-rank {
+      width: 55px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--muted);
+    }
+
+    .lb-rank.gold {
+      color: var(--gold);
+    }
+
+    .lb-rank.silver {
+      color: var(--silver);
+    }
+
+    .lb-rank.bronze {
+      color: var(--bronze);
+    }
+
+    .lb-player {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .lb-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: white;
+      flex-shrink: 0;
+    }
+
+    .lb-name {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .lb-uid {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .lb-status {
+      width: 80px;
+      text-align: center;
+    }
+
+    .status-pill {
+      display: inline-block;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      padding: 3px 10px;
+      border-radius: 50px;
+    }
+
+    .status-pill.online {
+      background: rgba(79, 255, 184, 0.1);
+      color: var(--accent2);
+      border: 1px solid rgba(79, 255, 184, 0.25);
+    }
+
+    .status-pill.offline {
+      background: rgba(136, 132, 170, 0.08);
+      color: var(--muted);
+      border: 1px solid rgba(136, 132, 170, 0.15);
+    }
+
+    .lb-elo {
+      width: 90px;
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--accent2);
+    }
+
+    .loading-state,
+    .error-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .error-state {
+      color: var(--danger);
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-bottom: 12px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .player-count {
+      text-align: center;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    @media (max-width: 600px) {
+      .lb-status {
+        display: none;
+      }
+
+      .lb-header-status {
+        display: none;
+      }
+
+      .lb-avatar {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo">⬡ Arena</div>
+    <a class="header-btn" href="/lobby.html">← Back to Lobby</a>
+  </header>
+
+  <main>
+    <div class="page-title">
+      <h1>🏆 Global Leaderboard</h1>
+    </div>
+    <p class="page-subtitle">All players ranked by Elo rating</p>
+
+    <div class="leaderboard-card">
+      <div class="lb-header">
+        <div class="lb-header-rank">Rank</div>
+        <div class="lb-header-name">Player</div>
+        <div class="lb-header-status">Status</div>
+        <div class="lb-header-elo">Elo</div>
+      </div>
+      <div id="leaderboardBody">
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <div>Loading leaderboard…</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="player-count" id="playerCount"></div>
+  </main>
+
+  <script>
+    async function loadLeaderboard() {
+      const body = document.getElementById('leaderboardBody');
+      try {
+        const res = await fetch('/api/leaderboard');
+        const data = await res.json();
+
+        if (!data.success || !data.leaderboard || data.leaderboard.length === 0) {
+          body.innerHTML = '<div class="loading-state">No players found.</div>';
+          return;
+        }
+
+        const players = data.leaderboard;
+        document.getElementById('playerCount').textContent = players.length + ' players total';
+
+        body.innerHTML = players.map((p, idx) => {
+          const rank = idx + 1;
+          const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+          const rankLabel = rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : '#' + rank;
+          const initial = (p.name || '?').charAt(0).toUpperCase();
+          const statusClass = p.is_online ? 'online' : 'offline';
+          const statusLabel = p.is_online ? 'online' : 'offline';
+
+          return `
+            <div class="lb-row">
+              <div class="lb-rank ${rankClass}">${rankLabel}</div>
+              <div class="lb-player">
+                <div class="lb-avatar">${escHtml(initial)}</div>
+                <div>
+                  <div class="lb-name">${escHtml(p.name)}</div>
+                  <div class="lb-uid">${escHtml(p.uid)}</div>
+                </div>
+              </div>
+              <div class="lb-status">
+                <span class="status-pill ${statusClass}">${statusLabel}</span>
+              </div>
+              <div class="lb-elo">${p.elo_rating}</div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (e) {
+        body.innerHTML = '<div class="error-state">Failed to load leaderboard. Please try again.</div>';
+      }
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Initial load from MySQL
+    loadLeaderboard();
+
+    // Connect to lobby WebSocket for real-time updates
+    // Whenever someone joins/leaves the lobby, the server broadcasts lobby_update
+    // which triggers a fresh fetch from MySQL
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = protocol + '//' + window.location.host + '/ws/lobby';
+    let socket = null;
+
+    function connectWS() {
+      socket = new WebSocket(wsUrl);
+      socket.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'lobby_update') {
+            loadLeaderboard();
+          }
+        } catch (e) {}
+      };
+      socket.onclose = () => {
+        // Reconnect after 3s if connection drops
+        setTimeout(connectWS, 3000);
+      };
+    }
+
+    connectWS();
+  </script>
+</body>
+
+</html>
